@@ -8,9 +8,31 @@ const dummyData = {
 	endTime: "16:00",
 	statusText: "Paid",
 	statusClass: "bg-success",
-	receiptUrl: "https://example.com/dummy-receipt.pdf",
+	receiptUrl: browser.runtime.getURL("example.pdf"),
+	receiptFilename: "receipt.pdf",
 	certificateText: "---",
 };
+
+async function downloadReceipt(url, filename = "receipt.pdf") {
+	try {
+		const response = await fetch(url);
+		const blob = await response.blob();
+
+		const downloadUrl = window.URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = downloadUrl;
+		link.download = filename;
+
+		document.body.appendChild(link);
+		link.click();
+
+		document.body.removeChild(link);
+		window.URL.revokeObjectURL(downloadUrl);
+	} catch (error) {
+		console.error("Download failed:", error);
+		window.open(url, "_blank");
+	}
+}
 
 document.body.style.border = "5px solid red";
 
@@ -68,7 +90,7 @@ if (container) {
 						<strong>RECEIPT</strong>
 						<p class="mt-2">
 							<span>
-								<a href="${dummyData.receiptUrl}" class="btn btn-outline-primary btn-sm" download>
+								<a href="${dummyData.receiptUrl}"  class="btn btn-outline-primary btn-sm" download>
 									<i class="bx bx-download"></i> Receipt
 								</a>
 							</span>
@@ -85,6 +107,14 @@ if (container) {
 			`;
 
 			tbody.insertAdjacentHTML("beforeend", dummyRowHtml);
+
+			const receiptLink = tbody.querySelector(receiptSelector);
+			if (receiptLink) {
+				receiptLink.addEventListener("click", (event) => {
+					event.preventDefault();
+					downloadReceipt(dummyData.receiptUrl, dummyData.receiptFilename);
+				});
+			}
 		}
 	}
 }
